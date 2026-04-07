@@ -1,0 +1,26 @@
+{
+  "entities": {
+    "Channel": {
+      "title": "Channel",
+      "description": "A TV channel or movie entry",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "thumbnail": { "type": "string" },
+        "url": { "type": "string" },
+        "category": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "authorUid": { "type": "string" }
+      },
+      "required": ["title", "url", "category", "createdAt"]
+    }
+  },
+  "firestore": {
+    "channels": {
+      "schema": "Channel",
+      "description": "Collection of all TV channels and uploaded movies"
+    }
+  }
+}

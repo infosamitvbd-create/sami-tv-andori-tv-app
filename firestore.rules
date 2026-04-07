@@ -1,0 +1,57 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: channels
+    // Document ID: auto-generated
+    // Fields:
+    //   - id: string (optional)
+    //   - title: string (required, 1-100 chars)
+    //   - description: string (optional, 0-1000 chars)
+    //   - thumbnail: string (optional, URL)
+    //   - url: string (required, URL)
+    //   - category: string (required, enum: ['Live', 'News', 'Entertainment', 'Talk Show', 'Movies'])
+    //   - createdAt: timestamp (required)
+    //   - authorUid: string (optional)
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isValidUrl(url) {
+      return url is string && (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    function isValidChannel(data) {
+      let validCategories = ['Live', 'News', 'Entertainment', 'Talk Show', 'Movies'];
+      return data.keys().hasAll(['title', 'url', 'category', 'createdAt']) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.url is string && isValidUrl(data.url) &&
+             data.category in validCategories &&
+             data.createdAt is timestamp &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 1000)) &&
+             (!('thumbnail' in data) || (data.thumbnail is string && isValidUrl(data.thumbnail)));
+    }
+
+    match /channels/{channelId} {
+      // Anyone can read channels to watch TV
+      allow read: if true;
+      
+      // Only authenticated users can upload movies/channels
+      allow create: if isAuthenticated() && isValidChannel(request.resource.data);
+      
+      // Only admins or the author can update/delete (for now we'll just allow authenticated for simplicity in this demo)
+      allow update, delete: if isAuthenticated();
+    }
+    
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}
